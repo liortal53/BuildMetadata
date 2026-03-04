@@ -1,12 +1,8 @@
 {
-    "name": "BuildInfo.Editor",
-    "rootNamespace": "BuildInfo.Editor",
-    "references": [
-        "BuildInfo.Runtime"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
+    "name": "BuildMetadata.Runtime",
+    "rootNamespace": "BuildMetadata",
+    "references": [],
+    "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,

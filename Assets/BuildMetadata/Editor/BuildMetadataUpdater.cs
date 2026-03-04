@@ -8,16 +8,16 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
-namespace BuildInfo.Editor
+namespace BuildMetadata.Editor
 {
     /// <summary>
-    /// Runs before each build. Writes the core build info JSON and invokes all discovered
-    /// <see cref="IBuildInfoContributor"/> implementations.
+    /// Runs before each build. Writes the core build metadata JSON and invokes all discovered
+    /// <see cref="IBuildMetadataContributor"/> implementations.
     /// </summary>
-    public class BuildInfoUpdater : IPreprocessBuildWithReport
+    public class BuildMetadataUpdater : IPreprocessBuildWithReport
     {
-        // Mutable write-only mirror of BuildInfoData used solely for JSON serialization.
-        // Field names must exactly match the [SerializeField] backing fields in BuildInfoData
+        // Mutable write-only mirror of BuildMetadataData used solely for JSON serialization.
+        // Field names must exactly match the [SerializeField] backing fields in BuildMetadataData
         // so that JsonUtility produces matching JSON keys.
         [Serializable]
         private class CoreDataSnapshot
@@ -39,7 +39,7 @@ namespace BuildInfo.Editor
             public string buildGuid;
         }
 
-        private const string ResourcesFolder = "Assets/BuildInfo/Resources";
+        private const string ResourcesFolder = "Assets/BuildMetadata/Resources";
 
         public int callbackOrder => 0;
 
@@ -74,10 +74,10 @@ namespace BuildInfo.Editor
                 buildGuid         = report.summary.guid.ToString(),
             };
 
-            WriteJson("BuildInfo", data);
+            WriteJson("BuildMetadata", data);
 
             var shortSha = data.gitSha1?.Length >= 7 ? data.gitSha1.Substring(0, 7) : data.gitSha1;
-            Debug.Log($"[BuildInfo] Updated: v{data.appVersion}, git:{shortSha}");
+            Debug.Log($"[BuildMetadata] Updated: v{data.appVersion}, git:{shortSha}");
         }
 
         // ── Contributor discovery ─────────────────────────────────────────────
@@ -90,20 +90,20 @@ namespace BuildInfo.Editor
                 try
                 {
                     var json = contributor.Serialize(report);
-                    WriteJson("BuildInfo_" + contributor.ExtensionName, json);
-                    Debug.Log($"[BuildInfo] Contributor ran: {contributor.GetType().Name}");
+                    WriteJson("BuildMetadata_" + contributor.ExtensionName, json);
+                    Debug.Log($"[BuildMetadata] Contributor ran: {contributor.GetType().Name}");
                 }
                 catch (Exception e)
                 {
-                    Debug.LogWarning($"[BuildInfo] Contributor {contributor.GetType().Name} failed: {e.Message}");
+                    Debug.LogWarning($"[BuildMetadata] Contributor {contributor.GetType().Name} failed: {e.Message}");
                 }
             }
         }
 
-        private static List<IBuildInfoContributor> FindContributors()
+        private static List<IBuildMetadataContributor> FindContributors()
         {
-            var contributorType = typeof(IBuildInfoContributor);
-            var results = new List<IBuildInfoContributor>();
+            var contributorType = typeof(IBuildMetadataContributor);
+            var results = new List<IBuildMetadataContributor>();
 
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -114,11 +114,11 @@ namespace BuildInfo.Editor
 
                     try
                     {
-                        results.Add((IBuildInfoContributor)Activator.CreateInstance(type));
+                        results.Add((IBuildMetadataContributor)Activator.CreateInstance(type));
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"[BuildInfo] Could not instantiate contributor {type.Name}: {e.Message}");
+                        Debug.LogWarning($"[BuildMetadata] Could not instantiate contributor {type.Name}: {e.Message}");
                     }
                 }
             }
@@ -180,7 +180,7 @@ namespace BuildInfo.Editor
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[BuildInfo] Git command failed: {e.Message}");
+                Debug.LogWarning($"[BuildMetadata] Git command failed: {e.Message}");
                 return string.Empty;
             }
         }

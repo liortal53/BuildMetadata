@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace BuildInfo
+namespace BuildMetadata
 {
     /// <summary>
     /// Runtime API for accessing build metadata.
@@ -9,16 +9,16 @@ namespace BuildInfo
     /// </summary>
     public static class Build
     {
-        private const string CoreResourcePath = "BuildInfo";
+        private const string CoreResourcePath = "BuildMetadata";
 
-        private static BuildInfoData _data;
+        private static BuildMetadataData _data;
         private static bool _loaded;
 
         /// <summary>
         /// The core build info snapshot. Loaded lazily from Resources on first access.
         /// Returns <c>null</c> if no build has been run yet.
         /// </summary>
-        public static BuildInfoData Data
+        public static BuildMetadataData Data
         {
             get
             {
@@ -26,7 +26,7 @@ namespace BuildInfo
                 {
                     _loaded = true;
                     var asset = Resources.Load<TextAsset>(CoreResourcePath);
-                    _data = asset != null ? JsonUtility.FromJson<BuildInfoData>(asset.text) : null;
+                    _data = asset != null ? JsonUtility.FromJson<BuildMetadataData>(asset.text) : null;
                 }
                 return _data;
             }
@@ -46,7 +46,7 @@ namespace BuildInfo
         /// </typeparam>
         public static T GetExtension<T>() where T : class
         {
-            var asset = Resources.Load<TextAsset>("BuildInfo_" + typeof(T).Name);
+            var asset = Resources.Load<TextAsset>("BuildMetadata_" + typeof(T).Name);
             return asset != null ? JsonUtility.FromJson<T>(asset.text) : null;
         }
 

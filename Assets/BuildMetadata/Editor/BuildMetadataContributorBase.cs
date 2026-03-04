@@ -1,10 +1,10 @@
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace BuildInfo.Editor
+namespace BuildMetadata.Editor
 {
     /// <summary>
-    /// Convenience base class for build info contributors.
+    /// Convenience base class for build metadata contributors.
     /// Handles JSON serialization automatically — just implement <see cref="GetData"/>.
     ///
     /// Usage:
@@ -18,7 +18,7 @@ namespace BuildInfo.Editor
     /// }
     ///
     /// // 2. Define your contributor (Editor assembly):
-    /// public class MyCIContributor : BuildInfoContributorBase<<MyCIData>
+    /// public class MyCIContributor : BuildMetadataContributorBase<<MyCIData>
     /// {
     ///     protected override MyCIData GetData(BuildReport report)
     ///     {
@@ -39,7 +39,7 @@ namespace BuildInfo.Editor
     /// Your extension data class. Must be <c>[Serializable]</c> and live in a Runtime assembly
     /// so it is available both at build time and at runtime.
     /// </typeparam>
-    public abstract class BuildInfoContributorBase<T> : IBuildInfoContributor where T : class, new()
+    public abstract class BuildMetadataContributorBase<T> : IBuildMetadataContributor where T : class, new()
     {
         /// <inheritdoc/>
         public virtual int callbackOrder => 0;

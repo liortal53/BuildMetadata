@@ -1,15 +1,15 @@
 using System;
 using UnityEngine;
 
-namespace BuildInfo
+namespace BuildMetadata
 {
     /// <summary>
-    /// Immutable snapshot of build metadata. Populated by <c>BuildInfoUpdater</c> at build time
+    /// Immutable snapshot of build metadata. Populated by <c>BuildMetadataUpdater</c> at build time
     /// and deserialized from JSON at runtime. All fields are read-only after construction.
     /// Access via <see cref="Build.Data"/>.
     /// </summary>
     [Serializable]
-    public class BuildInfoData
+    public class BuildMetadataData
     {
         // Private backing fields — JsonUtility can write these during deserialization,
         // but no external code can modify them after the object is constructed.
