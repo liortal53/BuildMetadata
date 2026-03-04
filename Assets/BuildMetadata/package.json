@@ -1,0 +1,23 @@
+{
+  "name": "com.liortal.buildmetadata",
+  "version": "1.0.0",
+  "displayName": "Build Metadata",
+  "description": "A lightweight Unity utility that automatically captures and stores build metadata at compile time, making it accessible at runtime.",
+  "unity": "2019.4",
+  "documentationUrl": "",
+  "changelogUrl": "",
+  "licensesUrl": "",
+  "dependencies": {},
+  "keywords": [
+    "build",
+    "metadata",
+    "versioning",
+    "git",
+    "ci"
+  ],
+  "author": {
+    "name": "Lior Tal",
+    "email": "liortal53@gmail.com",
+    "url": "https://github.com/liortal53"
+  }
+}

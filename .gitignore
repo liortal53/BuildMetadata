@@ -97,3 +97,7 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# UPM hidden folders — intentionally hidden from Unity, no .meta files generated
+Assets/BuildMetadata/Samples~/*.meta
+Assets/BuildMetadata/Documentation~/*.meta
