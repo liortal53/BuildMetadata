@@ -51,7 +51,7 @@ namespace BuildMetadata.Editor
 
         // ── Core data ─────────────────────────────────────────────────────────
 
-        private static void WriteCoreData(BuildReport report)
+        internal static void WriteCoreData(BuildReport report)
         {
             var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(report.summary.platform);
 
@@ -82,7 +82,7 @@ namespace BuildMetadata.Editor
 
         // ── Contributor discovery ─────────────────────────────────────────────
 
-        private static void RunContributors(BuildReport report)
+        internal static void RunContributors(BuildReport report)
         {
             var contributors = FindContributors();
             foreach (var contributor in contributors)
