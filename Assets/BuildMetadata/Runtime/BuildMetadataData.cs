@@ -6,13 +6,11 @@ namespace BuildMetadata
     /// <summary>
     /// Immutable snapshot of build metadata. Populated by <c>BuildMetadataUpdater</c> at build time
     /// and deserialized from JSON at runtime. All fields are read-only after construction.
-    /// Access via <see cref="Build.Data"/>.
+    /// Access via <see cref="Build.Metadata"/>.
     /// </summary>
     [Serializable]
-    public class BuildMetadataData
+    public partial class BuildMetadataData
     {
-        // Private backing fields — JsonUtility can write these during deserialization,
-        // but no external code can modify them after the object is constructed.
         [SerializeField] private string appVersion;
         [SerializeField] private string unityVersion;
         [SerializeField] private int    androidVersionCode;
@@ -28,6 +26,39 @@ namespace BuildMetadata
         [SerializeField] private string buildMachine;
         [SerializeField] private string buildOS;
         [SerializeField] private string buildGuid;
+
+        public BuildMetadataData(
+            string appVersion,
+            string unityVersion,
+            int    androidVersionCode,
+            string iosBuildNumber,
+            string gitBranch,
+            string gitSha1,
+            string buildTimestamp,
+            bool   isDebugBuild,
+            bool   isDevelopmentBuild,
+            string scriptingBackend,
+            string bundleIdentifier,
+            string scriptingDefines,
+            string buildMachine,
+            string buildOS,
+            string buildGuid) {
+            this.appVersion         = appVersion;
+            this.unityVersion       = unityVersion;
+            this.androidVersionCode = androidVersionCode;
+            this.iosBuildNumber     = iosBuildNumber;
+            this.gitBranch          = gitBranch;
+            this.gitSha1            = gitSha1;
+            this.buildTimestamp     = buildTimestamp;
+            this.isDebugBuild       = isDebugBuild;
+            this.isDevelopmentBuild = isDevelopmentBuild;
+            this.scriptingBackend   = scriptingBackend;
+            this.bundleIdentifier   = bundleIdentifier;
+            this.scriptingDefines   = scriptingDefines;
+            this.buildMachine       = buildMachine;
+            this.buildOS            = buildOS;
+            this.buildGuid          = buildGuid;
+        }
 
         /// <summary>Application version string (<c>Application.version</c>) at build time.</summary>
         public string AppVersion        => appVersion;

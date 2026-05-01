@@ -1,132 +1,99 @@
 # BuildMetadata
 
-A lightweight Unity utility that automatically captures and stores build metadata at compile time, making it accessible at runtime.
+A lightweight Unity utility that automatically captures and stores build metadata at build time, making it accessible at runtime.
 
 ## Overview
 
-BuildMetadata hooks into the Unity build pipeline to record snapshot data before every build — including version strings, Git branch/commit, timestamp, platform settings, and more. At runtime, your game or application loads this data from Resources to display or log it anywhere.
+BuildMetadata hooks into the Unity build pipeline to record a snapshot before every build — version strings, Git branch/commit, timestamp, platform settings, and any custom fields you define. At runtime, your game loads this data from a single JSON file via a clean static API.
+
+Custom fields are added by marking a class with `[CustomBuildMetadata]`. A Roslyn source generator folds the class's properties directly into `BuildMetadataData` at compile time. No separate JSON files, no boilerplate.
 
 ## Project Structure
 
 ```
 Assets/BuildMetadata/
 ├── Editor/
-│   ├── BuildMetadataUpdater.cs           # IPreprocessBuildWithReport hook — writes core data and runs contributors
-│   ├── IBuildMetadataContributor.cs      # Interface for custom extension contributors
-│   ├── BuildMetadataContributorBase.cs   # Generic base class for contributors (recommended)
+│   ├── BuildMetadataUpdater.cs         # IPreprocessBuildWithReport hook
+│   ├── Utilities/
+│   │   └── GitUtility.cs               # Git command runner
 │   └── BuildMetadata.Editor.asmdef
 └── Runtime/
-    ├── BuildMetadataData.cs              # Immutable data container with read-only properties
-    ├── Build.cs                          # Static runtime API — Build.Data and Build.GetExtension<T>()
+    ├── BuildMetadataData.cs            # Partial, immutable data container
+    ├── Build.cs                        # Static API: Build.Metadata, Build.ClearCache()
+    ├── CustomBuildMetadataAttribute.cs # [CustomBuildMetadata] attribute
+    ├── Analyzers/
+    │   └── BuildMetadata.Generator.dll # Roslyn source generator
+    ├── Samples/
+    │   └── SampleBuildMetadata.cs      # Example custom metadata class
     └── BuildMetadata.Runtime.asmdef
+
+BuildMetadata.Generator/               # Generator source (.NET Standard 2.0 project)
+├── BuildMetadata.Generator.csproj
+└── CustomBuildMetadataGenerator.cs
 ```
 
 ## How It Works
 
-1. A Unity build is initiated.
-2. `BuildMetadataUpdater.OnPreprocessBuild()` runs automatically (callback order 0).
-3. It writes `Assets/BuildMetadata/Resources/BuildMetadata.json` with current values:
-   - App and Unity versions
-   - Android version code / iOS build number
-   - Git branch and commit SHA1 (via `git rev-parse`)
-   - UTC build timestamp
-   - Debug / development build flags
-   - Scripting backend and bundle identifier
-   - Active scripting defines
-   - Build machine name and OS
-   - A unique build GUID
-4. Any discovered `IBuildMetadataContributor` implementations are invoked to write extension JSON files.
-5. At runtime, access data via `Build.Data` or `Build.GetExtension<T>()`.
+1. Unity build starts.
+2. `BuildMetadataUpdater` runs at preprocess, constructs a `BuildMetadataData` with core values.
+3. It discovers all `[CustomBuildMetadata]` classes via `TypeCache`, instantiates each, and uses reflection to set their generated backing fields on the same object.
+4. The unified object is serialized to `Resources/BuildMetadata.json`.
+5. At runtime, `Build.Metadata` deserializes lazily from that JSON.
+
+The source generator (Roslyn) runs at C# compile time: it finds `[CustomBuildMetadata]` classes and emits a `partial BuildMetadataData` with the corresponding `[SerializeField]` backing fields and read-only properties. XML doc comments are forwarded to the generated properties.
 
 ## Runtime Usage
 
-### Core data
-
 ```csharp
 using BuildMetadata;
 
-var info = Build.Data;
-Debug.Log($"Version: {info.AppVersion}  Commit: {info.GitSha1[..7]}  Built: {info.BuildTimestamp}");
+var info = Build.Metadata;
+Debug.Log($"v{info.AppVersion}  {info.GitSha1.Substring(0, 7)}  {info.BuildTimestamp}");
+
+// Custom fields land directly on Build.Metadata
+Debug.Log(info.CiPipelineId);
 ```
 
-`Build.Data` returns `null` if no build has been run yet (asset not generated).
+## Adding Custom Fields
 
-### Extension data
+Create a class in the **Runtime assembly** (same assembly as `BuildMetadataData`):
 
 ```csharp
-using BuildMetadata;
+[CustomBuildMetadata]
+public class CIMetadata
+{
+    /// <summary>Pipeline ID from CI environment.</summary>
+    public string CiPipelineId  => Environment.GetEnvironmentVariable("CI_PIPELINE_ID") ?? "local";
 
-var ci = Build.GetExtension<MyCIData>();
-Debug.Log(ci?.pipelineId);
+    public string CiTriggeredBy => Environment.GetEnvironmentVariable("CI_TRIGGERER")   ?? "unknown";
+    public bool   CiIsAutomated => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
+}
 ```
 
-## Data Fields
+After Unity recompiles, `Build.Metadata.CiPipelineId`, `Build.Metadata.CiTriggeredBy`, and `Build.Metadata.CiIsAutomated` are available.
 
-| Property | Description |
-|---|---|
-| `AppVersion` | `Application.version` at build time |
-| `UnityVersion` | Unity editor version |
-| `AndroidVersionCode` | Android `bundleVersionCode` |
-| `IosBuildNumber` | iOS build number |
-| `GitBranch` | Active Git branch |
-| `GitSha1` | Full Git commit hash |
-| `BuildTimestamp` | ISO 8601 UTC timestamp |
-| `IsDebugBuild` | `Debug.isDebugBuild` equivalent |
-| `IsDevelopmentBuild` | Development build flag |
-| `ScriptingBackend` | Mono / IL2CPP / etc. |
-| `BundleIdentifier` | App bundle ID |
-| `ScriptingDefines` | Semicolon-separated active defines |
-| `BuildMachine` | Hostname of the build machine |
-| `BuildOS` | OS of the build machine |
-| `BuildGuid` | Unique GUID per build |
+## Rebuilding the Generator
 
-## Extension System
+When `BuildMetadata.Generator/CustomBuildMetadataGenerator.cs` changes:
 
-You can contribute custom build-time data by implementing `IBuildMetadataContributor`. Implementations are discovered automatically via reflection — no registration required.
-
-The recommended approach is to subclass `BuildMetadataContributorBase<T>`:
-
-```csharp
-// 1. Define your data class (Runtime assembly):
-[Serializable]
-public class MyCIData
-{
-    public string pipelineId;
-    public string triggeredBy;
-}
-
-// 2. Define your contributor (Editor assembly):
-public class MyCIContributor : BuildMetadataContributorBase<MyCIData>
-{
-    protected override MyCIData GetData(BuildReport report)
-    {
-        return new MyCIData
-        {
-            pipelineId  = Environment.GetEnvironmentVariable("CI_PIPELINE_ID"),
-            triggeredBy = Environment.GetEnvironmentVariable("CI_TRIGGERER"),
-        };
-    }
-}
-
-// 3. Read at runtime:
-var ci = Build.GetExtension<MyCIData>();
-Debug.Log(ci.pipelineId);
+```bash
+dotnet build BuildMetadata.Generator/ -c Release
+cp BuildMetadata.Generator/bin/Release/netstandard2.0/BuildMetadata.Generator.dll \
+   Assets/BuildMetadata/Runtime/Analyzers/BuildMetadata.Generator.dll
 ```
 
-Extension data is stored as `Resources/BuildMetadata_{TypeName}.json` and loaded on demand.
+Then **Assets → Refresh** in Unity and regenerate project files via **Edit → Preferences → External Tools → Regenerate project files**.
 
 ## Requirements
 
-- Unity 2019.4 or later (uses Assembly Definitions and `IPreprocessBuildWithReport`)
-- Git must be available on the `PATH` of the build machine for branch/SHA capture
+- Unity **2021.2+** (Roslyn source generator support)
+- **.NET SDK** to rebuild the generator DLL
+- **Git** on `PATH` for branch / SHA capture
 
-## Installation
+## Constraints
 
-Copy the `Assets/BuildMetadata` folder into your Unity project. The Editor assembly will register the build hook automatically — no manual setup required.
-
-## Notes
-
-- Core metadata is stored as `Resources/BuildMetadata.json` (loaded via `Build.Data`).
-- Extension metadata is stored as `Resources/BuildMetadata_{TypeName}.json` (loaded via `Build.GetExtension<T>()`).
-- If Git commands fail (no repository, Git not installed), those fields are left empty and a warning is logged — the build continues normally.
-- Call `Build.ClearCache()` in Editor play-mode or when hot-reloading assets to force a reload from Resources.
+- `[CustomBuildMetadata]` classes must be in the **Runtime assembly** so the generator can emit the `partial BuildMetadataData` extension into the same compilation.
+- Only **public instance properties with a getter** are picked up — fields and static properties are ignored.
+- Property types must be **Unity-serializable** (`string`, `int`, `bool`, `float`, etc.).
+- **`BuildReport` is not accessible** inside `[CustomBuildMetadata]` classes; they are instantiated with no arguments.
+- **Property names must be unique** across all `[CustomBuildMetadata]` classes.

@@ -1,7 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -11,120 +10,70 @@ using Debug = UnityEngine.Debug;
 namespace BuildMetadata.Editor
 {
     /// <summary>
-    /// Runs before each build. Writes the core build metadata JSON and invokes all discovered
-    /// <see cref="IBuildMetadataContributor"/> implementations.
+    /// Runs before each build. Writes the unified build metadata JSON.
+    /// Core fields are populated directly; fields generated from <see cref="CustomBuildMetadataAttribute"/>
+    /// classes are populated via reflection.
     /// </summary>
     public class BuildMetadataUpdater : IPreprocessBuildWithReport
     {
-        // Mutable write-only mirror of BuildMetadataData used solely for JSON serialization.
-        // Field names must exactly match the [SerializeField] backing fields in BuildMetadataData
-        // so that JsonUtility produces matching JSON keys.
-        [Serializable]
-        private class CoreDataSnapshot
-        {
-            public string appVersion;
-            public string unityVersion;
-            public int    androidVersionCode;
-            public string iosBuildNumber;
-            public string gitBranch;
-            public string gitSha1;
-            public string buildTimestamp;
-            public bool   isDebugBuild;
-            public bool   isDevelopmentBuild;
-            public string scriptingBackend;
-            public string bundleIdentifier;
-            public string scriptingDefines;
-            public string buildMachine;
-            public string buildOS;
-            public string buildGuid;
-        }
-
         private const string ResourcesFolder = "Assets/BuildMetadata/Resources";
 
         public int callbackOrder => 0;
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            WriteCoreData(report);
-            RunContributors(report);
-        }
-
-        // ── Core data ─────────────────────────────────────────────────────────
-
-        private static void WriteCoreData(BuildReport report)
-        {
             var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(report.summary.platform);
 
-            var data = new CoreDataSnapshot
-            {
-                appVersion        = Application.version,
-                unityVersion      = Application.unityVersion,
-                androidVersionCode = PlayerSettings.Android.bundleVersionCode,
-                iosBuildNumber    = PlayerSettings.iOS.buildNumber,
-                gitBranch         = RunGitCommand("rev-parse --abbrev-ref HEAD"),
-                gitSha1           = RunGitCommand("rev-parse HEAD"),
-                buildTimestamp    = DateTime.UtcNow.ToString("o"),
-                isDebugBuild      = Debug.isDebugBuild,
-                isDevelopmentBuild = EditorUserBuildSettings.development,
-                scriptingBackend  = PlayerSettings.GetScriptingBackend(buildTargetGroup).ToString(),
-                bundleIdentifier  = Application.identifier,
-                scriptingDefines  = PlayerSettings.GetScriptingDefineSymbolsForGroup(buildTargetGroup),
-                buildMachine      = Environment.MachineName,
-                buildOS           = Environment.OSVersion.ToString(),
-                buildGuid         = report.summary.guid.ToString(),
-            };
+            var data = new BuildMetadataData(
+                appVersion:         Application.version,
+                unityVersion:       Application.unityVersion,
+                androidVersionCode: PlayerSettings.Android.bundleVersionCode,
+                iosBuildNumber:     PlayerSettings.iOS.buildNumber,
+                gitBranch:          GitUtility.RunCommand("rev-parse --abbrev-ref HEAD"),
+                gitSha1:            GitUtility.RunCommand("rev-parse HEAD"),
+                buildTimestamp:     DateTime.UtcNow.ToString("o"),
+                isDebugBuild:       Debug.isDebugBuild,
+                isDevelopmentBuild: EditorUserBuildSettings.development,
+                scriptingBackend:   PlayerSettings.GetScriptingBackend(buildTargetGroup).ToString(),
+                bundleIdentifier:   Application.identifier,
+                scriptingDefines:   PlayerSettings.GetScriptingDefineSymbolsForGroup(buildTargetGroup),
+                buildMachine:       Environment.MachineName,
+                buildOS:            Environment.OSVersion.ToString(),
+                buildGuid:          report.summary.guid.ToString()
+            );
+
+            PopulateExtensions(data);
 
             WriteJson("BuildMetadata", data);
 
-            var shortSha = data.gitSha1?.Length >= 7 ? data.gitSha1.Substring(0, 7) : data.gitSha1;
-            Debug.Log($"[BuildMetadata] Updated: v{data.appVersion}, git:{shortSha}");
+            var shortSha = data.GitSha1?.Length >= 7 ? data.GitSha1.Substring(0, 7) : data.GitSha1;
+            Debug.Log($"[BuildMetadata] Updated: v{data.AppVersion}, git:{shortSha}");
         }
 
-        // ── Contributor discovery ─────────────────────────────────────────────
+        // ── Extension population ──────────────────────────────────────────────
 
-        private static void RunContributors(BuildReport report)
+        private static void PopulateExtensions(BuildMetadataData data)
         {
-            var contributors = FindContributors();
-            foreach (var contributor in contributors)
-            {
-                try
-                {
-                    var json = contributor.Serialize(report);
-                    WriteJson("BuildMetadata_" + contributor.ExtensionName, json);
-                    Debug.Log($"[BuildMetadata] Contributor ran: {contributor.GetType().Name}");
+            var dataType = typeof(BuildMetadataData);
+
+            foreach (var type in TypeCache.GetTypesWithAttribute<CustomBuildMetadataAttribute>()) {
+                try {
+                    var instance = Activator.CreateInstance(type);
+                    foreach (var prop in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)) {
+                        var fieldName = char.ToLowerInvariant(prop.Name[0]) + prop.Name.Substring(1);
+                        var field = dataType.GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Instance);
+                        if (field == null) {
+                            Debug.LogWarning($"[BuildMetadata] No backing field for {type.Name}.{prop.Name} — rebuild the generator.");
+                            continue;
+                        }
+                        field.SetValue(data, prop.GetValue(instance));
+                    }
+                    Debug.Log($"[BuildMetadata] Extension populated: {type.Name}");
                 }
-                catch (Exception e)
-                {
-                    Debug.LogWarning($"[BuildMetadata] Contributor {contributor.GetType().Name} failed: {e.Message}");
+                catch (Exception e) {
+                    Debug.LogWarning($"[BuildMetadata] Extension {type.Name} failed: {e.Message}");
                 }
             }
-        }
-
-        private static List<IBuildMetadataContributor> FindContributors()
-        {
-            var contributorType = typeof(IBuildMetadataContributor);
-            var results = new List<IBuildMetadataContributor>();
-
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                foreach (var type in assembly.GetTypes())
-                {
-                    if (!contributorType.IsAssignableFrom(type) || type.IsInterface || type.IsAbstract)
-                        continue;
-
-                    try
-                    {
-                        results.Add((IBuildMetadataContributor)Activator.CreateInstance(type));
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.LogWarning($"[BuildMetadata] Could not instantiate contributor {type.Name}: {e.Message}");
-                    }
-                }
-            }
-
-            results.Sort((a, b) => a.callbackOrder.CompareTo(b.callbackOrder));
-            return results;
         }
 
         // ── JSON helpers ──────────────────────────────────────────────────────
@@ -144,45 +93,11 @@ namespace BuildMetadata.Editor
 
         private static void EnsureResourcesFolder()
         {
-            if (Directory.Exists(ResourcesFolder)) return;
+            if (Directory.Exists(ResourcesFolder)) {
+                return;
+            }
             Directory.CreateDirectory(ResourcesFolder);
             AssetDatabase.Refresh();
-        }
-
-        // ── Git helpers ───────────────────────────────────────────────────────
-
-        private static string RunGitCommand(string args)
-        {
-            try
-            {
-                var projectRoot = Directory.GetParent(Application.dataPath)?.FullName;
-                if (string.IsNullOrEmpty(projectRoot))
-                    return string.Empty;
-
-                var startInfo = new ProcessStartInfo
-                {
-                    FileName = "git",
-                    Arguments = args,
-                    WorkingDirectory = projectRoot,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                };
-
-                using (var process = Process.Start(startInfo))
-                {
-                    if (process == null) return string.Empty;
-                    var output = process.StandardOutput.ReadToEnd().Trim();
-                    process.WaitForExit();
-                    return process.ExitCode == 0 ? output : string.Empty;
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[BuildMetadata] Git command failed: {e.Message}");
-                return string.Empty;
-            }
         }
     }
 }

@@ -41,6 +41,8 @@
 ExportedObj/
 .consulo/
 *.csproj
+# Keep the generator's own project file
+!BuildMetadata.Generator/BuildMetadata.Generator.csproj
 *.unityproj
 *.sln
 *.suo
