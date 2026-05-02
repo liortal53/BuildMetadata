@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 - `Build.Data` renamed to `Build.Metadata`.
-- `BuildMetadataUpdater` now constructs a single `BuildMetadataData` object (core fields via constructor, custom fields via reflection) and writes one unified `Resources/BuildMetadata.json`. Previously it wrote separate JSON files per contributor.
+- `BuildMetadataProcessor` now constructs a single `BuildMetadataData` object (core fields via constructor, custom fields via reflection) and writes one unified `Resources/BuildMetadata.json`. Previously it wrote separate JSON files per contributor.
 - Contributor discovery replaced by `TypeCache.GetTypesWithAttribute<CustomBuildMetadataAttribute>()`.
 
 ### Removed
@@ -27,6 +27,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.0.0] - Unreleased
 
 ### Added
-- `BuildMetadataUpdater` — `IPreprocessBuildWithReport` hook that captures metadata before every build.
+- `BuildMetadataProcessor` — `IPreprocessBuildWithReport` hook that captures metadata before every build.
 - `BuildMetadataData` — Immutable data container with all captured fields (version, Git branch/SHA, timestamp, platform info, etc.).
 - `Build` — Static runtime API (`Build.Metadata`, `Build.ClearCache()`).

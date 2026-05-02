@@ -25,7 +25,7 @@ Custom fields are added via a **Roslyn source generator**: mark a class with `[C
 ```
 Assets/BuildMetadata/
 ├── Editor/
-│   ├── BuildMetadataUpdater.cs         # IPreprocessBuildWithReport hook
+│   ├── BuildMetadataProcessor.cs         # IPreprocessBuildWithReport hook
 │   ├── Utilities/
 │   │   └── GitUtility.cs               # Git command runner
 │   └── BuildMetadata.Editor.asmdef
@@ -50,9 +50,9 @@ BuildMetadata.Generator/               # Generator source (outside Unity, .NET p
 ## How It Works
 
 1. A Unity build is initiated.
-2. `BuildMetadataUpdater.OnPreprocessBuild()` runs automatically at callback order `0`.
+2. `BuildMetadataProcessor.OnPreprocessBuild()` runs automatically at callback order `0`.
 3. A `BuildMetadataData` object is constructed with all core fields.
-4. `BuildMetadataUpdater` discovers all classes marked `[CustomBuildMetadata]` via `TypeCache`, instantiates each, reads their public properties, and sets the corresponding generated backing fields via reflection.
+4. `BuildMetadataProcessor` discovers all classes marked `[CustomBuildMetadata]` via `TypeCache`, instantiates each, reads their public properties, and sets the corresponding generated backing fields via reflection.
 5. The unified object is serialized to `Resources/Generated/BuildMetadata.json`.
 6. At runtime, `Build.Metadata` deserializes this JSON lazily on first access.
 
@@ -88,7 +88,7 @@ Build.ClearCache();
 
 ## Core Data Fields
 
-All properties are read-only. Backing fields are populated by `BuildMetadataUpdater`.
+All properties are read-only. Backing fields are populated by `BuildMetadataProcessor`.
 
 | Property | Type | Description |
 |---|---|---|
@@ -165,7 +165,7 @@ Debug.Log(Build.Metadata.CiIsAutomated);
 
 ### Property naming convention
 
-The generator derives the backing field name by lowercasing the first character of the property name (`CiPipelineId` → `ciPipelineId`). `BuildMetadataUpdater` uses the same rule when setting values via reflection. **Property names must be unique across all `[CustomBuildMetadata]` classes.**
+The generator derives the backing field name by lowercasing the first character of the property name (`CiPipelineId` → `ciPipelineId`). `BuildMetadataProcessor` uses the same rule when setting values via reflection. **Property names must be unique across all `[CustomBuildMetadata]` classes.**
 
 ### XML documentation forwarding
 
@@ -185,11 +185,11 @@ XML doc comments on source properties are forwarded verbatim to the generated pr
 
 ### Not Supported
 
-- **Properties that need `BuildReport`** — `[CustomBuildMetadata]` classes are instantiated with the default constructor and have no access to `BuildReport`. Core fields that require it (GUID, platform) are handled by `BuildMetadataUpdater` directly.
+- **Properties that need `BuildReport`** — `[CustomBuildMetadata]` classes are instantiated with the default constructor and have no access to `BuildReport`. Core fields that require it (GUID, platform) are handled by `BuildMetadataProcessor` directly.
 - **Fields** — only public instance properties with a getter are picked up by the generator
 - **Static properties** — ignored by the generator
 - **Complex / non-serializable types** — `JsonUtility` only serializes Unity-supported value types; custom classes or collections as property types will deserialize as default
-- **Classes outside the Runtime assembly** — the generator only emits into the assembly where `BuildMetadataData` is defined; `[CustomBuildMetadata]` classes in other assemblies are ignored by the generator (though `BuildMetadataUpdater` will still try to populate them and log a warning about missing backing fields)
+- **Classes outside the Runtime assembly** — the generator only emits into the assembly where `BuildMetadataData` is defined; `[CustomBuildMetadata]` classes in other assemblies are ignored by the generator (though `BuildMetadataProcessor` will still try to populate them and log a warning about missing backing fields)
 
 ---
 

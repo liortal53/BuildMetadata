@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BuildMetadata
 {
     /// <summary>
-    /// Snapshot of build metadata with read-only properties. Populated by <c>BuildMetadataUpdater</c>
+    /// Snapshot of build metadata with read-only properties. Populated by <c>BuildMetadataProcessor</c>
     /// at build time and deserialized from JSON at runtime. All properties are get-only; no external
     /// code can mutate an instance after it is constructed.
     /// Access via <see cref="Build.Metadata"/>.
@@ -29,7 +29,7 @@ namespace BuildMetadata
         [SerializeField] private string buildGuid;
 
         /// <summary>
-        /// Constructs a snapshot with all core fields. Called by <c>BuildMetadataUpdater</c> at build
+        /// Constructs a snapshot with all core fields. Called by <c>BuildMetadataProcessor</c> at build
         /// time. Extension fields from <see cref="CustomBuildMetadataAttribute"/> classes are set via
         /// reflection after construction; all remain get-only to consumers.
         /// </summary>

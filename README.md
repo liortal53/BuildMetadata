@@ -11,7 +11,7 @@ Custom fields are added by marking a class with `[CustomBuildMetadata]`. A Rosly
 ## How It Works
 
 1. Unity build starts.
-2. `BuildMetadataUpdater` runs at preprocess, constructs a `BuildMetadataData` with core values.
+2. `BuildMetadataProcessor` runs at preprocess, constructs a `BuildMetadataData` with core values.
 3. It discovers all `[CustomBuildMetadata]` classes via `TypeCache`, instantiates each, and uses reflection to set their generated backing fields on the same object.
 4. The unified object is serialized to `Resources/Generated/BuildMetadata.json`.
 5. At runtime, `Build.Metadata` deserializes lazily from that JSON.
@@ -79,7 +79,7 @@ Then **Assets → Refresh** in Unity and regenerate project files via **Edit →
 ```
 Assets/BuildMetadata/
 ├── Editor/
-│   ├── BuildMetadataUpdater.cs         # IPreprocessBuildWithReport hook
+│   ├── BuildMetadataProcessor.cs         # IPreprocessBuildWithReport hook
 │   ├── Utilities/
 │   │   └── GitUtility.cs               # Git command runner
 │   └── BuildMetadata.Editor.asmdef
