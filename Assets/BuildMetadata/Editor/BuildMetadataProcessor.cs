@@ -25,7 +25,21 @@ namespace BuildMetadata.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(report.summary.platform);
+            Generate(buildTargetGroup, report.summary.guid.ToString());
+        }
 
+        /// <summary>
+        /// Generates and writes the build metadata JSON using the active build target.
+        /// Can be called without starting a build.
+        /// </summary>
+        public static void Generate()
+        {
+            var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
+            Generate(buildTargetGroup, Guid.NewGuid().ToString());
+        }
+
+        private static void Generate(BuildTargetGroup buildTargetGroup, string buildGuid)
+        {
             var data = new BuildMetadataData(
                 appVersion:         Application.version,
                 unityVersion:       Application.unityVersion,
@@ -41,7 +55,7 @@ namespace BuildMetadata.Editor
                 scriptingDefines:   PlayerSettings.GetScriptingDefineSymbolsForGroup(buildTargetGroup),
                 buildMachine:       Environment.MachineName,
                 buildOS:            Environment.OSVersion.ToString(),
-                buildGuid:          report.summary.guid.ToString()
+                buildGuid:          buildGuid
             );
 
             PopulateExtensions(data);
