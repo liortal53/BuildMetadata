@@ -7,7 +7,7 @@ namespace BuildMetadata
     /// </summary>
     public static class Build
     {
-        private const string CoreResourcePath = "BuildMetadata";
+        private const string CoreResourcePath = "Generated/BuildMetadata";
 
         private static BuildMetadataData _data;
         private static bool _loaded;

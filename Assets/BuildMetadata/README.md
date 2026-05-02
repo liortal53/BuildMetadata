@@ -31,14 +31,13 @@ Assets/BuildMetadata/
 │   └── BuildMetadata.Editor.asmdef
 └── Runtime/
     ├── BuildMetadataData.cs            # Partial, immutable data container
-    ├── Build.cs                        # Static runtime API: Build.Metadata
+    ├── Build.cs                        # Static runtime API: Build.Metadata, Build.ClearCache()
     ├── CustomBuildMetadataAttribute.cs # [CustomBuildMetadata] attribute
     ├── Analyzers/
     │   └── BuildMetadata.Generator.dll # Roslyn source generator (RoslynAnalyzer)
-    ├── Samples/
-    │   └── SampleBuildMetadata.cs      # Example [CustomBuildMetadata] class
     ├── Resources/                      # Auto-created on first build
-    │   └── BuildMetadata.json
+    │   └── Generated/
+    │       └── BuildMetadata.json
     └── BuildMetadata.Runtime.asmdef
 
 BuildMetadata.Generator/               # Generator source (outside Unity, .NET project)
@@ -54,7 +53,7 @@ BuildMetadata.Generator/               # Generator source (outside Unity, .NET p
 2. `BuildMetadataUpdater.OnPreprocessBuild()` runs automatically at callback order `0`.
 3. A `BuildMetadataData` object is constructed with all core fields.
 4. `BuildMetadataUpdater` discovers all classes marked `[CustomBuildMetadata]` via `TypeCache`, instantiates each, reads their public properties, and sets the corresponding generated backing fields via reflection.
-5. The unified object is serialized to `Resources/BuildMetadata.json`.
+5. The unified object is serialized to `Resources/Generated/BuildMetadata.json`.
 6. At runtime, `Build.Metadata` deserializes this JSON lazily on first access.
 
 ---
@@ -221,5 +220,5 @@ Then reimport the DLL in Unity (**Assets → Refresh**) and regenerate project f
 - `Build.Metadata` returns `null` until a build has been run and the JSON asset exists in Resources.
 - `Build.ClearCache()` forces a reload on next access — useful in Editor play-mode.
 - Git failures (no repository, Git not on PATH) leave `GitBranch` and `GitSha1` empty and log a warning. The build continues normally.
-- The generated `Resources/BuildMetadata.json` is always overwritten at build time. Consider adding it to `.gitignore`.
+- The generated `Resources/Generated/BuildMetadata.json` is always overwritten at build time. Consider adding it to `.gitignore`.
 - `Build.Metadata` is not thread-safe. Access it from the main thread only.

@@ -8,36 +8,12 @@ BuildMetadata hooks into the Unity build pipeline to record a snapshot before ev
 
 Custom fields are added by marking a class with `[CustomBuildMetadata]`. A Roslyn source generator folds the class's properties directly into `BuildMetadataData` at compile time. No separate JSON files, no boilerplate.
 
-## Project Structure
-
-```
-Assets/BuildMetadata/
-├── Editor/
-│   ├── BuildMetadataUpdater.cs         # IPreprocessBuildWithReport hook
-│   ├── Utilities/
-│   │   └── GitUtility.cs               # Git command runner
-│   └── BuildMetadata.Editor.asmdef
-└── Runtime/
-    ├── BuildMetadataData.cs            # Partial, immutable data container
-    ├── Build.cs                        # Static API: Build.Metadata, Build.ClearCache()
-    ├── CustomBuildMetadataAttribute.cs # [CustomBuildMetadata] attribute
-    ├── Analyzers/
-    │   └── BuildMetadata.Generator.dll # Roslyn source generator
-    ├── Samples/
-    │   └── SampleBuildMetadata.cs      # Example custom metadata class
-    └── BuildMetadata.Runtime.asmdef
-
-BuildMetadata.Generator/               # Generator source (.NET Standard 2.0 project)
-├── BuildMetadata.Generator.csproj
-└── CustomBuildMetadataGenerator.cs
-```
-
 ## How It Works
 
 1. Unity build starts.
 2. `BuildMetadataUpdater` runs at preprocess, constructs a `BuildMetadataData` with core values.
 3. It discovers all `[CustomBuildMetadata]` classes via `TypeCache`, instantiates each, and uses reflection to set their generated backing fields on the same object.
-4. The unified object is serialized to `Resources/BuildMetadata.json`.
+4. The unified object is serialized to `Resources/Generated/BuildMetadata.json`.
 5. At runtime, `Build.Metadata` deserializes lazily from that JSON.
 
 The source generator (Roslyn) runs at C# compile time: it finds `[CustomBuildMetadata]` classes and emits a `partial BuildMetadataData` with the corresponding `[SerializeField]` backing fields and read-only properties. XML doc comments are forwarded to the generated properties.
@@ -97,3 +73,25 @@ Then **Assets → Refresh** in Unity and regenerate project files via **Edit →
 - Property types must be **Unity-serializable** (`string`, `int`, `bool`, `float`, etc.).
 - **`BuildReport` is not accessible** inside `[CustomBuildMetadata]` classes; they are instantiated with no arguments.
 - **Property names must be unique** across all `[CustomBuildMetadata]` classes.
+
+## Project Structure
+
+```
+Assets/BuildMetadata/
+├── Editor/
+│   ├── BuildMetadataUpdater.cs         # IPreprocessBuildWithReport hook
+│   ├── Utilities/
+│   │   └── GitUtility.cs               # Git command runner
+│   └── BuildMetadata.Editor.asmdef
+└── Runtime/
+    ├── BuildMetadataData.cs            # Partial, immutable data container
+    ├── Build.cs                        # Static API: Build.Metadata, Build.ClearCache()
+    ├── CustomBuildMetadataAttribute.cs # [CustomBuildMetadata] attribute
+    ├── Analyzers/
+    │   └── BuildMetadata.Generator.dll # Roslyn source generator
+    └── BuildMetadata.Runtime.asmdef
+
+BuildMetadata.Generator/               # Generator source (.NET Standard 2.0 project)
+├── BuildMetadata.Generator.csproj
+└── CustomBuildMetadataGenerator.cs
+```

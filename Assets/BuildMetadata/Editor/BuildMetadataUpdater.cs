@@ -16,10 +16,12 @@ namespace BuildMetadata.Editor
     /// </summary>
     public class BuildMetadataUpdater : IPreprocessBuildWithReport
     {
-        private const string ResourcesFolder = "Assets/BuildMetadata/Resources";
+        private const string ResourcesFolder = "Assets/BuildMetadata/Resources/Generated";
 
+        /// <inheritdoc/>
         public int callbackOrder => 0;
 
+        /// <inheritdoc/>
         public void OnPreprocessBuild(BuildReport report)
         {
             var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(report.summary.platform);

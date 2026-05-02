@@ -4,8 +4,9 @@ using UnityEngine;
 namespace BuildMetadata
 {
     /// <summary>
-    /// Immutable snapshot of build metadata. Populated by <c>BuildMetadataUpdater</c> at build time
-    /// and deserialized from JSON at runtime. All fields are read-only after construction.
+    /// Snapshot of build metadata with read-only properties. Populated by <c>BuildMetadataUpdater</c>
+    /// at build time and deserialized from JSON at runtime. All properties are get-only; no external
+    /// code can mutate an instance after it is constructed.
     /// Access via <see cref="Build.Metadata"/>.
     /// </summary>
     [Serializable]
@@ -27,6 +28,11 @@ namespace BuildMetadata
         [SerializeField] private string buildOS;
         [SerializeField] private string buildGuid;
 
+        /// <summary>
+        /// Constructs a snapshot with all core fields. Called by <c>BuildMetadataUpdater</c> at build
+        /// time. Extension fields from <see cref="CustomBuildMetadataAttribute"/> classes are set via
+        /// reflection after construction; all remain get-only to consumers.
+        /// </summary>
         public BuildMetadataData(
             string appVersion,
             string unityVersion,
