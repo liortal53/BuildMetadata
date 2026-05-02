@@ -85,7 +85,7 @@ Assets/BuildMetadata/
 │   └── BuildMetadata.Editor.asmdef
 └── Runtime/
     ├── BuildMetadataData.cs            # Partial, immutable data container
-    ├── Build.cs                        # Static API: Build.Metadata, Build.ClearCache()
+    ├── Build.cs                        # Static API: Build.Metadata
     ├── CustomBuildMetadataAttribute.cs # [CustomBuildMetadata] attribute
     ├── Analyzers/
     │   └── BuildMetadata.Generator.dll # Roslyn source generator

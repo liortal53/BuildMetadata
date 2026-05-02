@@ -14,7 +14,7 @@ namespace BuildMetadata.Editor
     /// Core fields are populated directly; fields generated from <see cref="CustomBuildMetadataAttribute"/>
     /// classes are populated via reflection.
     /// </summary>
-    public class BuildMetadataUpdater : IPreprocessBuildWithReport
+    public class BuildMetadataProcessor : IPreprocessBuildWithReport
     {
         private const string ResourcesFolder = "Assets/BuildMetadata/Resources/Generated";
 

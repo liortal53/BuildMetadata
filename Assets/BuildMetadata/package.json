@@ -1,5 +1,5 @@
 {
-  "name": "com.liortal.buildmetadata",
+  "name": "com.lightspeed.buildmetadata",
   "version": "1.0.0",
   "displayName": "Build Metadata",
   "description": "A lightweight Unity utility that automatically captures and stores build metadata at compile time, making it accessible at runtime.",
@@ -15,9 +15,9 @@
     "git",
     "ci"
   ],
-  "author": {
-    "name": "Lior Tal",
-    "email": "liortal53@gmail.com",
-    "url": "https://github.com/liortal53"
-  }
+    "author": {
+        "name": "LightSpeed",
+        "email": "liortal53@gmail.com",
+        "url": "https://github.com/liortal53/BuildMetadata"
+    }
 }

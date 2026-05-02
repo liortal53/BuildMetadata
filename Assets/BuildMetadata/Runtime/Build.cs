@@ -26,14 +26,5 @@ namespace BuildMetadata
                 return _data;
             }
         }
-
-        /// <summary>
-        /// Clears the cached data, forcing a reload from Resources on next access.
-        /// </summary>
-        public static void ClearCache()
-        {
-            _data = null;
-            _loaded = false;
-        }
     }
 }

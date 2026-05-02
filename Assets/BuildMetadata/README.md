@@ -31,7 +31,7 @@ Assets/BuildMetadata/
 │   └── BuildMetadata.Editor.asmdef
 └── Runtime/
     ├── BuildMetadataData.cs            # Partial, immutable data container
-    ├── Build.cs                        # Static runtime API: Build.Metadata, Build.ClearCache()
+    ├── Build.cs                        # Static runtime API: Build.Metadata
     ├── CustomBuildMetadataAttribute.cs # [CustomBuildMetadata] attribute
     ├── Analyzers/
     │   └── BuildMetadata.Generator.dll # Roslyn source generator (RoslynAnalyzer)
@@ -74,14 +74,6 @@ if (info != null)
     Debug.Log($"Commit  : {info.GitSha1.Substring(0, 7)}  Branch: {info.GitBranch}");
     Debug.Log($"Built   : {info.BuildTimestamp}  on {info.BuildMachine}");
 }
-```
-
-### `Build.ClearCache()` — Force reload
-
-```csharp
-// Forces Build.Metadata to reload from Resources on next access.
-// Useful in Editor play-mode after triggering a manual build.
-Build.ClearCache();
 ```
 
 ---
@@ -218,7 +210,6 @@ Then reimport the DLL in Unity (**Assets → Refresh**) and regenerate project f
 ## Notes
 
 - `Build.Metadata` returns `null` until a build has been run and the JSON asset exists in Resources.
-- `Build.ClearCache()` forces a reload on next access — useful in Editor play-mode.
 - Git failures (no repository, Git not on PATH) leave `GitBranch` and `GitSha1` empty and log a warning. The build continues normally.
 - The generated `Resources/Generated/BuildMetadata.json` is always overwritten at build time. Consider adding it to `.gitignore`.
 - `Build.Metadata` is not thread-safe. Access it from the main thread only.
