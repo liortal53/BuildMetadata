@@ -1,6 +1,12 @@
 # BuildMetadata
 
-A lightweight Unity utility that automatically captures and stores build metadata at build time, making it accessible at runtime.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## Motivation
+
+A Unity build produces a binary that, once compiled, has no inherent memory of *when* or *where* it was built, which Git commit it came from, or what environment variables were set on the build machine. This information is invaluable for debugging ("which exact build is this?"), analytics, and CI/CD traceability — but it simply isn't available at runtime through normal Unity APIs.
+
+**BuildMetadata solves this by capturing that information at build time and baking it into the game**, so it is always accessible at runtime without any manual steps. Version strings, Git branch and commit SHA, build timestamp, machine name, OS, scripting defines, and any custom environment-specific values are gathered the moment the build starts and written to a JSON file that ships with the game. At runtime a single static property gives you everything.
 
 ## Overview
 
@@ -95,3 +101,7 @@ BuildMetadata.Generator/               # Generator source (.NET Standard 2.0 pro
 ├── BuildMetadata.Generator.csproj
 └── CustomBuildMetadataGenerator.cs
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
