@@ -2,6 +2,33 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## Installation
+
+Install via the **Unity Package Manager (UPM)** using a Git URL pointing to the package subfolder in this repository.
+
+1. Open **Window → Package Manager** in Unity.
+2. Click the **+** button and choose **Add package from git URL…**
+3. Enter the following URL and click **Add**:
+
+```
+https://github.com/liortal53/BuildMetadata.git?path=Assets/BuildMetadata
+```
+
+> The `?path=Assets/BuildMetadata` suffix tells UPM to treat that subdirectory as the package root (where `package.json` lives), rather than the repository root.
+
+To lock to a specific version, append a tag or commit SHA:
+
+```
+https://github.com/liortal53/BuildMetadata.git?path=Assets/BuildMetadata#1.0.0
+```
+
+### Requirements
+
+- Unity **2021.2+** (Roslyn source generator support)
+- **Git** must be installed and on your system `PATH`
+
+---
+
 ## Motivation
 
 A Unity build produces a binary that, once compiled, has no inherent memory of *when* or *where* it was built, which Git commit it came from, or what environment variables were set on the build machine. This information is invaluable for debugging ("which exact build is this?"), analytics, and CI/CD traceability — but it simply isn't available at runtime through normal Unity APIs.
