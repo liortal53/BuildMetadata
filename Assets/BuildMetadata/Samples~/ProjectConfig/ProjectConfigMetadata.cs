@@ -1,30 +1,23 @@
-using UnityEngine;
-
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
-
 namespace BuildMetadata.Samples
 {
     [CustomBuildMetadata]
     public sealed class ProjectConfigMetadata
     {
-        private readonly ExampleBuildConfig m_Config;
+        public string ConfigReleaseLabel { get; } = "";
+        public string ConfigBackendRegion { get; } = "";
 
         public ProjectConfigMetadata()
         {
 #if UNITY_EDITOR
-            var path = AssetDatabase.GUIDToAssetPath("67f76ed57b4a4b64af2bd95d46a23636");
-            if (!string.IsNullOrEmpty(path))
+            const string configGuid = "67f76ed57b4a4b64af2bd95d46a23636";
+            var path = UnityEditor.AssetDatabase.GUIDToAssetPath(configGuid);
+            var config = UnityEditor.AssetDatabase.LoadAssetAtPath<ExampleBuildConfig>(path);
+            if (config != null)
             {
-                m_Config = AssetDatabase.LoadAssetAtPath<ExampleBuildConfig>(path);
+                ConfigReleaseLabel = config.ReleaseLabel;
+                ConfigBackendRegion = config.BackendRegion;
             }
-#else
-            m_Config = null;
 #endif
         }
-
-        public string ConfigReleaseLabel => m_Config != null ? m_Config.ReleaseLabel : "";
-        public string ConfigBackendRegion => m_Config != null ? m_Config.BackendRegion : "";
     }
 }

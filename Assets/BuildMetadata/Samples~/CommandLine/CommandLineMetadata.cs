@@ -8,10 +8,10 @@ namespace BuildMetadata.Samples
     {
         private readonly string[] m_Arguments = Environment.GetCommandLineArgs();
 
-        public string CliReleaseChannel => ReadArgument("-imaginariReleaseChannel") ?? "local";
+        public string CliReleaseChannel => ReadArgument("-releaseChannel") ?? "local";
 
         public int CliContentRevision =>
-            int.TryParse(ReadArgument("-imaginariContentRevision"), NumberStyles.None,
+            int.TryParse(ReadArgument("-contentRevision"), NumberStyles.None,
                 CultureInfo.InvariantCulture, out var revision) ? revision : 0;
 
         private string ReadArgument(string name)

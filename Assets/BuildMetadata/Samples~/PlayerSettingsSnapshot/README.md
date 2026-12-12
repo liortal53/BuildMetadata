@@ -1,7 +1,16 @@
 # Player Settings Snapshot
 
-Save your project settings and launch Unity with `IMAGINARI_CAPTURE_PLAYER_SETTINGS=1`. Enter Play Mode or build the player, then read `Build.Metadata.SavedPlayerSettingsSnapshot`. The sample stores the full contents of `ProjectSettings/ProjectSettings.asset` as one string. This covers the settings saved in that file. Build Profile overrides, unsaved edits, and settings stored in other files are outside its scope.
+Choose values in **Edit > Project Settings > Player**, then enter Play Mode or build the player. The sample reads selected values directly from Unity's Editor-only `PlayerSettings` API and stores them as individual fields. Use these fields from a runtime script:
 
-Use the opt-in for internal builds only. The raw snapshot ships in the player and can expose project settings such as signing or service configuration. Leave the variable unset for builds you distribute.
+```csharp
+var metadata = BuildMetadata.Build.Metadata;
+Debug.Log(
+    $"Color space: {metadata.PlayerColorSpace}, " +
+    $"Default window: {metadata.PlayerDefaultScreenWidth}x{metadata.PlayerDefaultScreenHeight}, " +
+    $"Run in background: {metadata.PlayerRunInBackground}, " +
+    $"Strip engine code: {metadata.PlayerStripEngineCode}");
+```
 
-The included assembly reference compiles this sample's provider into `BuildMetadata.Runtime`, where the source generator adds its properties to `BuildMetadataData`.
+To capture another setting, add a public property and assign it from `UnityEditor.PlayerSettings` in the constructor.
+
+The included assembly reference compiles the provider into `BuildMetadata.Runtime`. Keep the property declarations available in both Editor and player compilations so the generator creates the same metadata fields in both. The `UNITY_EDITOR` guard covers the calls that read those settings.

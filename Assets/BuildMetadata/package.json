@@ -38,7 +38,7 @@
     },
     {
       "displayName": "Player Settings Snapshot",
-      "description": "Capture the saved Player Settings file for internal build diagnostics.",
+      "description": "Capture selected values from Unity's PlayerSettings API at build time.",
       "path": "Samples~/PlayerSettingsSnapshot"
     },
     {
