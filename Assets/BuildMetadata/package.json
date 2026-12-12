@@ -13,11 +13,16 @@
     "metadata",
     "versioning",
     "git",
-    "ci"
+    "ci",
+    "ci-cd",
+    "build-pipeline",
+    "build-traceability",
+    "source-generator",
+    "runtime-metadata"
   ],
-    "author": {
-        "name": "LightSpeed",
-        "email": "liortal53@gmail.com",
-        "url": "https://github.com/liortal53/BuildMetadata"
-    }
+  "author": {
+    "name": "Imaginari",
+    "email": "support@imaginari.dev",
+    "url": "https://imaginari.dev"
+  }
 }
