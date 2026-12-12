@@ -22,11 +22,7 @@ namespace BuildMetadata.Editor
         /// Generates and writes BuildMetadata.json. Pass an empty string for
         /// <paramref name="buildGuid"/> when not running inside an actual build.
         /// </summary>
-        internal static BuildMetadataData Generate(
-            string buildGuid,
-            bool isDevelopmentBuild,
-            string scriptingDefines,
-            string scriptingBackend)
+        internal static void Generate(BuildTargetGroup targetGroup, string buildGuid, string logAction)
         {
             var data = new BuildMetadataData(
                 appVersion:         Application.version,
@@ -37,10 +33,10 @@ namespace BuildMetadata.Editor
                 gitSha1:            GitUtility.RunCommand("rev-parse HEAD"),
                 buildTimestamp:     DateTime.UtcNow.ToString("o"),
                 isDebugBuild:       Debug.isDebugBuild,
-                isDevelopmentBuild: isDevelopmentBuild,
-                scriptingBackend:   scriptingBackend,
+                isDevelopmentBuild: EditorUserBuildSettings.development,
+                scriptingBackend:   PlayerSettings.GetScriptingBackend(targetGroup).ToString(),
                 bundleIdentifier:   Application.identifier,
-                scriptingDefines:   scriptingDefines,
+                scriptingDefines:   PlayerSettings.GetScriptingDefineSymbolsForGroup(targetGroup),
                 buildMachine:       Environment.MachineName,
                 buildOS:            Environment.OSVersion.ToString(),
                 buildGuid:          buildGuid
@@ -49,7 +45,8 @@ namespace BuildMetadata.Editor
             PopulateExtensions(data);
             WriteJson(data);
 
-            return data;
+            var shortSha = data.GitSha1?.Length >= 7 ? data.GitSha1.Substring(0, 7) : data.GitSha1;
+            Debug.Log($"[BuildMetadata] {logAction}: v{data.AppVersion}, git:{shortSha}");
         }
 
         private static void PopulateExtensions(BuildMetadataData data)

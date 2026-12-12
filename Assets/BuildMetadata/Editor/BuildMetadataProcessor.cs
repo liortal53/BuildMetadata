@@ -1,7 +1,6 @@
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
-using UnityEngine;
 
 namespace BuildMetadata.Editor
 {
@@ -20,15 +19,7 @@ namespace BuildMetadata.Editor
         {
             var buildTargetGroup = BuildPipeline.GetBuildTargetGroup(report.summary.platform);
 
-            var data = BuildMetadataGenerator.Generate(
-                buildGuid:          report.summary.guid.ToString(),
-                isDevelopmentBuild: EditorUserBuildSettings.development,
-                scriptingDefines:   PlayerSettings.GetScriptingDefineSymbolsForGroup(buildTargetGroup),
-                scriptingBackend:   PlayerSettings.GetScriptingBackend(buildTargetGroup).ToString()
-            );
-
-            var shortSha = data.GitSha1?.Length >= 7 ? data.GitSha1.Substring(0, 7) : data.GitSha1;
-            Debug.Log($"[BuildMetadata] Updated: v{data.AppVersion}, git:{shortSha}");
+            BuildMetadataGenerator.Generate(buildTargetGroup, report.summary.guid.ToString(), "Updated");
         }
     }
 }

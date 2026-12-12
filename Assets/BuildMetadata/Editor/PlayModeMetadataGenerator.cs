@@ -27,17 +27,10 @@ namespace BuildMetadata.Editor
 
             Debug.Log("[BuildMetadata] JSON not found — generating before Play mode...");
 
-            var targetGroup = EditorUserBuildSettings.selectedBuildTargetGroup;
-
-            var data = BuildMetadataGenerator.Generate(
-                buildGuid:          string.Empty,
-                isDevelopmentBuild: EditorUserBuildSettings.development,
-                scriptingDefines:   PlayerSettings.GetScriptingDefineSymbolsForGroup(targetGroup),
-                scriptingBackend:   PlayerSettings.GetScriptingBackend(targetGroup).ToString()
-            );
-
-            var shortSha = data.GitSha1?.Length >= 7 ? data.GitSha1.Substring(0, 7) : data.GitSha1;
-            Debug.Log($"[BuildMetadata] Generated for Play mode: v{data.AppVersion}, git:{shortSha}");
+            BuildMetadataGenerator.Generate(
+                EditorUserBuildSettings.selectedBuildTargetGroup,
+                string.Empty,
+                "Generated for Play mode");
         }
     }
 }
