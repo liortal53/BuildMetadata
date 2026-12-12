@@ -24,5 +24,27 @@
     "name": "Imaginari",
     "email": "support@imaginari.dev",
     "url": "https://imaginari.dev"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "CI Environment Variables",
+      "description": "Capture selected CI identifiers from the build environment.",
+      "path": "Samples~/CiEnvironment"
+    },
+    {
+      "displayName": "Command-Line Build Arguments",
+      "description": "Capture a release channel and content revision passed to Unity.",
+      "path": "Samples~/CommandLine"
+    },
+    {
+      "displayName": "Player Settings Snapshot",
+      "description": "Capture selected values from Unity's PlayerSettings API at build time.",
+      "path": "Samples~/PlayerSettingsSnapshot"
+    },
+    {
+      "displayName": "Project Config Asset",
+      "description": "Read selected values from an example ScriptableObject asset.",
+      "path": "Samples~/ProjectConfig"
+    }
+  ]
 }
